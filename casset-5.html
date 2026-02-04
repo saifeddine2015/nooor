@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cassette Player</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #ffc4d6 0%, #ffb3c6 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                radial-gradient(circle at 20% 30%, rgba(255, 193, 7, 0.3) 0%, transparent 50%),
+                radial-gradient(circle at 80% 70%, rgba(255, 193, 7, 0.25) 0%, transparent 50%),
+                radial-gradient(circle at 50% 90%, rgba(255, 193, 7, 0.2) 0%, transparent 50%);
+            pointer-events: none;
+        }
+
+        /* Welcome Screen */
+        .welcome-screen {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            position: relative;
+            z-index: 10;
+        }
+
+        .welcome-screen.hidden {
+            display: none;
+        }
+
+        .welcome-title {
+            font-size: 3em;
+            color: #8d4d6d;
+            text-shadow: 3px 3px 6px rgba(255,255,255,0.4);
+            margin-bottom: 50px;
+            text-align: center;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .sunflower-button {
+            position: relative;
+            width: 200px;
+            height: 200px;
+            cursor: pointer;
+            transition: transform 0.3s ease;
+            animation: float 4s ease-in-out infinite;
+        }
+
+        .sunflower-button:hover {
+            transform: scale(1.1) rotate(5deg);
+        }
+
+        .sunflower-button:active {
+            transform: scale(0.95);
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-15px); }
+        }
+
+        .button-petals {
+            width: 200px;
+            height: 200px;
+            position: relative;
+        }
+
+        .button-petal {
+            position: absolute;
+            width: 50px;
+            height: 80px;
+            background: linear-gradient(135deg, #ffeb3b 0%, #ffd54f 100%);
+            border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+            top: 50%;
+            left: 50%;
+            transform-origin: center bottom;
+            box-shadow: 0 4px 10px rgba(255, 193, 7, 0.4);
+        }
+
+        .button-center {
+            position: absolute;
+            width: 70px;
+            height: 70px;
+            background: radial-gradient(circle, #6d4c41 0%, #4e342e 100%);
+            border-radius: 50%;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 2;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            color: #fff;
+            font-size: 14px;
+            text-align: center;
+            padding: 10px;
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.3);
+        }
+
+        /* Main Content */
+        .main-content {
+            display: none;
+            width: 100%;
+        }
+
+        .main-content.visible {
+            display: block;
+        }
+
+        .sunflower {
+            position: absolute;
+            opacity: 0.6;
+            pointer-events: none;
+        }
+
+        .sunflower-petals {
+            width: 60px;
+            height: 60px;
+            position: relative;
+        }
+
+        .petal {
+            position: absolute;
+            width: 20px;
+            height: 30px;
+            background: #ffd54f;
+            border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+            top: 50%;
+            left: 50%;
+            transform-origin: center bottom;
+        }
+
+        .sunflower-center {
+            position: absolute;
+            width: 25px;
+            height: 25px;
+            background: #8d6e63;
+            border-radius: 50%;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 1;
+        }
+
+        .container {
+            text-align: center;
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            color: #8d4d6d;
+            margin-bottom: 40px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(255,255,255,0.3);
+            position: relative;
+            z-index: 2;
+        }
+
+        .cassette-container {
+            perspective: 1000px;
+            margin-bottom: 30px;
+        }
+
+        .cassette {
+            width: 400px;
+            height: 250px;
+            background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+            border-radius: 10px;
+            position: relative;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.4), 0 0 30px rgba(255, 255, 255, 0.2);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid #fff;
+            margin: 0 auto;
+        }
+
+        .cassette:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 25px 70px rgba(0,0,0,0.5);
+        }
+
+        .cassette.vibrate {
+            animation: vibrate 0.3s ease;
+        }
+
+        @keyframes vibrate {
+            0%, 100% { transform: translateX(0); }
+            10%, 30%, 50%, 70%, 90% { transform: translateX(-3px); }
+            20%, 40%, 60%, 80% { transform: translateX(3px); }
+        }
+
+        .cassette-top {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            right: 20px;
+            height: 100px;
+            background: rgba(0,0,0,0.5);
+            border-radius: 5px;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            padding: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .reel {
+            width: 70px;
+            height: 70px;
+            background: #3d3d3d;
+            border-radius: 50%;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border: 2px solid #555;
+        }
+
+        .reel.spinning {
+            animation: spin 2s linear infinite;
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .reel-center {
+            width: 20px;
+            height: 20px;
+            background: #34495e;
+            border-radius: 50%;
+        }
+
+        .reel-teeth {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+        }
+
+        .tooth {
+            position: absolute;
+            width: 3px;
+            height: 10px;
+            background: #1a252f;
+            top: 50%;
+            left: 50%;
+            transform-origin: center;
+        }
+
+        .cassette-label {
+            position: absolute;
+            top: 140px;
+            left: 30px;
+            right: 30px;
+            height: 80px;
+            background: transparent;
+            border-radius: 5px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            color: #fff;
+            border: 2px solid #fff;
+        }
+
+        .label-text {
+            font-size: 18px;
+            margin-bottom: 5px;
+            color: #fff;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+        }
+
+        .label-subtext {
+            font-size: 12px;
+            color: #fff;
+            opacity: 0.8;
+        }
+
+        .color-options {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin-top: 30px;
+            flex-wrap: wrap;
+        }
+
+        .color-btn {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            border: 4px solid white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        .color-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+        }
+
+        .color-btn.active {
+            border-color: #ffd700;
+            border-width: 5px;
+            box-shadow: 0 0 20px rgba(255,215,0,0.6);
+        }
+
+        .black { background: #1a1a1a; }
+        .white { background: #ffffff; }
+        .yellow { background: #ffd700; }
+        .green { background: #2ecc71; }
+        .pink { background: #ff69b4; }
+
+        .secret-btn {
+            display: none;
+            margin-top: 30px;
+            padding: 15px 40px;
+            background: linear-gradient(135deg, #ff0000 0%, #8b0000 100%);
+            color: white;
+            border: 3px solid #ff6b6b;
+            border-radius: 50px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 20px rgba(255, 0, 0, 0.4);
+            animation: secretPulse 2s ease-in-out infinite;
+        }
+
+        .secret-btn.visible {
+            display: inline-block;
+        }
+
+        .secret-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 8px 30px rgba(255, 0, 0, 0.6);
+        }
+
+        @keyframes secretPulse {
+            0%, 100% { box-shadow: 0 5px 20px rgba(255, 0, 0, 0.4); }
+            50% { box-shadow: 0 5px 30px rgba(255, 0, 0, 0.8); }
+        }
+
+        /* Secret Page */
+        .secret-page {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #ff1744 0%, #c2185b 50%, #880e4f 100%);
+            z-index: 100;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        .secret-page.visible {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .secret-page::before {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                radial-gradient(circle at 15% 20%, rgba(255, 182, 193, 0.4) 0%, transparent 50%),
+                radial-gradient(circle at 85% 80%, rgba(255, 105, 180, 0.3) 0%, transparent 50%),
+                radial-gradient(circle at 50% 50%, rgba(255, 20, 147, 0.2) 0%, transparent 50%);
+            pointer-events: none;
+        }
+
+        .rose {
+            position: absolute;
+            opacity: 0.7;
+            pointer-events: none;
+            animation: floatRose 6s ease-in-out infinite;
+        }
+
+        @keyframes floatRose {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-25px) rotate(10deg); }
+        }
+
+        .rose svg {
+            width: 50px;
+            height: 50px;
+            filter: drop-shadow(0 4px 8px rgba(139, 0, 0, 0.3));
+        }
+
+        .heart {
+            position: absolute;
+            opacity: 0.6;
+            pointer-events: none;
+            animation: heartbeat 1.5s ease-in-out infinite;
+        }
+
+        @keyframes heartbeat {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+        }
+
+        .secret-title {
+            font-size: 3.5em;
+            color: #fff;
+            text-shadow: 0 0 20px rgba(255, 20, 147, 0.8), 0 0 40px rgba(255, 20, 147, 0.4);
+            margin-bottom: 50px;
+            text-align: center;
+            position: relative;
+            z-index: 2;
+            animation: glow 2s ease-in-out infinite;
+        }
+
+        @keyframes glow {
+            0%, 100% { text-shadow: 0 0 20px rgba(255, 20, 147, 0.8), 0 0 40px rgba(255, 20, 147, 0.4); }
+            50% { text-shadow: 0 0 30px rgba(255, 20, 147, 1), 0 0 60px rgba(255, 20, 147, 0.6); }
+        }
+
+        .secret-cassette {
+            background: linear-gradient(135deg, #c62828 0%, #8e0000 100%);
+            border: 3px solid #ff1744;
+            box-shadow: 0 20px 60px rgba(139, 0, 0, 0.6), 0 0 40px rgba(255, 23, 68, 0.4);
+        }
+
+        .secret-cassette:hover {
+            box-shadow: 0 25px 70px rgba(139, 0, 0, 0.7), 0 0 50px rgba(255, 23, 68, 0.6);
+        }
+
+        .secret-cassette .cassette-label {
+            border-color: #ff1744;
+        }
+
+        .secret-cassette .label-text {
+            color: #ff1744;
+            text-shadow: 0 0 15px rgba(255, 23, 68, 0.8);
+        }
+
+        .secret-cassette .label-subtext {
+            color: #ff1744;
+        }
+
+        .secret-cassette .cassette-top {
+            border-color: rgba(255, 23, 68, 0.5);
+        }
+
+        .back-btn {
+            margin-top: 30px;
+            padding: 12px 30px;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 2px solid white;
+            border-radius: 25px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            z-index: 2;
+        }
+
+        .back-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .status {
+            margin-top: 20px;
+            color: #8d4d6d;
+            font-size: 14px;
+            min-height: 20px;
+            font-weight: 600;
+        }
+
+        .universe-title {
+            margin-top: 40px;
+            font-size: 24px;
+            font-weight: bold;
+            color: #8d4d6d;
+            text-align: center;
+            position: relative;
+            padding-bottom: 15px;
+        }
+
+        .universe-title::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80%;
+            height: 5px;
+            background: linear-gradient(to right, #1a1a1a 0%, #ffffff 25%, #ff69b4 50%, #ffd700 75%, #2ecc71 100%);
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Welcome Screen -->
+    <div class="welcome-screen" id="welcomeScreen">
+        <h1 class="welcome-title">Press Me Little SunFlower</h1>
+        <div class="sunflower-button" id="sunflowerButton">
+            <div class="button-petals">
+                <div class="button-petal" style="transform: translate(-50%, -100%) rotate(0deg) translateY(-40px);"></div>
+                <div class="button-petal" style="transform: translate(-50%, -100%) rotate(45deg) translateY(-40px);"></div>
+                <div class="button-petal" style="transform: translate(-50%, -100%) rotate(90deg) translateY(-40px);"></div>
+                <div class="button-petal" style="transform: translate(-50%, -100%) rotate(135deg) translateY(-40px);"></div>
+                <div class="button-petal" style="transform: translate(-50%, -100%) rotate(180deg) translateY(-40px);"></div>
+                <div class="button-petal" style="transform: translate(-50%, -100%) rotate(225deg) translateY(-40px);"></div>
+                <div class="button-petal" style="transform: translate(-50%, -100%) rotate(270deg) translateY(-40px);"></div>
+                <div class="button-petal" style="transform: translate(-50%, -100%) rotate(315deg) translateY(-40px);"></div>
+                <div class="button-center">CLICK ME!</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content (Cassette Player) -->
+    <div class="main-content" id="mainContent">
+        <!-- Decorative sunflowers -->
+        <div class="sunflower" style="top: 10%; left: 10%; animation: float 6s ease-in-out infinite;">
+            <div class="sunflower-petals">
+                <div class="petal" style="transform: translate(-50%, -100%) rotate(0deg) translateY(-15px);"></div>
+                <div class="petal" style="transform: translate(-50%, -100%) rotate(45deg) translateY(-15px);"></div>
+                <div class="petal" style="transform: translate(-50%, -100%) rotate(90deg) translateY(-15px);"></div>
+                <div class="petal" style="transform: translate(-50%, -100%) rotate(135deg) translateY(-15px);"></div>
+                <div class="petal" style="transform: translate(-50%, -100%) rotate(180deg) translateY(-15px);"></div>
+                <div class="petal" style="transform: translate(-50%, -100%) rotate(225deg) translateY(-15px);"></div>
+                <div class="petal" style="transform: translate(-50%, -100%) rotate(270deg) translateY(-15px);"></div>
+                <div class="petal" style="transform: translate(-50%, -100%) rotate(315deg) translateY(-15px);"></div>
+                <div class="sunflower-center"></div>
+            </div>
+        </div>
+        
+        <div class="sunflower" style="top: 70%; right: 15%; animation: float 7s ease-in-out infinite 1s;">
+            <div class="sunflower-petals">
+                <div class="petal" style="transform: translate(-50%, -100%) rotate(0deg) translateY(-15px);"></div>
+                <div class="petal" style="transform: translate(-50%, -100%) rotate(45deg) translateY(-15px);"></div>
+                <div class="petal" style="transform: translate(-50%, -100%) rotate(90deg) translateY(-15px);"></div>
+                <div class="petal" style="transform: translate(-50%, -100%) rotate(135deg) translateY(-15px);"></div>
+                <div class="petal" style="transform: translate(-50%, -100%) rotate(180deg) translateY(-15px);"></div>
+                <div class="petal" style="transform: translate(-50%, -100%) rotate(225deg) translateY(-15px);"></div>
+                <div class="petal" style="transform: translate(-50%, -100%) rotate(270deg) translateY(-15px);"></div>
+                <div class="petal" style="transform: translate(-50%, -100%) rotate(315deg) translateY(-15px);"></div>
+                <div class="sunflower-center"></div>
+            </div>
+        </div>
+        
+        <div class="sunflower" style="bottom: 15%; left: 20%; animation: float 8s ease-in-out infinite 2s;">
+            <div class="sunflower-petals">
+                <div class="petal" style="transform: translate(-50%, -100%) rotate(0deg) translateY(-15px);"></div>
+                <div class="petal" style="transform: translate(-50%, -100%) rotate(45deg) translateY(-15px);"></div>
+                <div class="petal" style="transform: translate(-50%, -100%) rotate(90deg) translateY(-15px);"></div>
+                <div class="petal" style="transform: translate(-50%, -100%) rotate(135deg) translateY(-15px);"></div>
+                <div class="petal" style="transform: translate(-50%, -100%) rotate(180deg) translateY(-15px);"></div>
+                <div class="petal" style="transform: translate(-50%, -100%) rotate(225deg) translateY(-15px);"></div>
+                <div class="petal" style="transform: translate(-50%, -100%) rotate(270deg) translateY(-15px);"></div>
+                <div class="petal" style="transform: translate(-50%, -100%) rotate(315deg) translateY(-15px);"></div>
+                <div class="sunflower-center"></div>
+            </div>
+        </div>
+
+        <div class="container">
+            <h1>🎵 Saif Cassette Player 🎵</h1>
+            
+            <div class="cassette-container">
+                <div class="cassette" id="cassette">
+                    <div class="cassette-top">
+                        <div class="reel" id="reel1">
+                            <div class="reel-teeth">
+                                <div class="tooth" style="transform: translate(-50%, -50%) rotate(0deg) translateY(-30px);"></div>
+                                <div class="tooth" style="transform: translate(-50%, -50%) rotate(45deg) translateY(-30px);"></div>
+                                <div class="tooth" style="transform: translate(-50%, -50%) rotate(90deg) translateY(-30px);"></div>
+                                <div class="tooth" style="transform: translate(-50%, -50%) rotate(135deg) translateY(-30px);"></div>
+                                <div class="tooth" style="transform: translate(-50%, -50%) rotate(180deg) translateY(-30px);"></div>
+                                <div class="tooth" style="transform: translate(-50%, -50%) rotate(225deg) translateY(-30px);"></div>
+                                <div class="tooth" style="transform: translate(-50%, -50%) rotate(270deg) translateY(-30px);"></div>
+                                <div class="tooth" style="transform: translate(-50%, -50%) rotate(315deg) translateY(-30px);"></div>
+                            </div>
+                            <div class="reel-center"></div>
+                        </div>
+                        <div class="reel" id="reel2">
+                            <div class="reel-teeth">
+                                <div class="tooth" style="transform: translate(-50%, -50%) rotate(0deg) translateY(-30px);"></div>
+                                <div class="tooth" style="transform: translate(-50%, -50%) rotate(45deg) translateY(-30px);"></div>
+                                <div class="tooth" style="transform: translate(-50%, -50%) rotate(90deg) translateY(-30px);"></div>
+                                <div class="tooth" style="transform: translate(-50%, -50%) rotate(135deg) translateY(-30px);"></div>
+                                <div class="tooth" style="transform: translate(-50%, -50%) rotate(180deg) translateY(-30px);"></div>
+                                <div class="tooth" style="transform: translate(-50%, -50%) rotate(225deg) translateY(-30px);"></div>
+                                <div class="tooth" style="transform: translate(-50%, -50%) rotate(270deg) translateY(-30px);"></div>
+                                <div class="tooth" style="transform: translate(-50%, -50%) rotate(315deg) translateY(-30px);"></div>
+                            </div>
+                            <div class="reel-center"></div>
+                        </div>
+                    </div>
+                    <div class="cassette-label">
+                        <div class="label-text" id="labelText">HER BATMEN</div>
+                        <div class="label-subtext" id="labelSubtext">Click to play</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="color-options">
+                <div class="color-btn black active" data-color="black"></div>
+                <div class="color-btn white" data-color="white"></div>
+                <div class="color-btn yellow" data-color="yellow"></div>
+                <div class="color-btn green" data-color="green"></div>
+                <div class="color-btn pink" data-color="pink"></div>
+            </div>
+
+            <button class="secret-btn" id="secretBtn">🚫 DON'T Touch Me</button>
+
+            <div class="status" id="status"></div>
+        </div>
+    </div>
+
+    <!-- Secret Page -->
+    <div class="secret-page" id="secretPage">
+        <!-- Roses -->
+        <div class="rose" style="top: 10%; left: 5%;">
+            <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="50" cy="50" r="15" fill="#ff1744"/>
+                <ellipse cx="35" cy="45" rx="12" ry="15" fill="#c62828" transform="rotate(-30 35 45)"/>
+                <ellipse cx="65" cy="45" rx="12" ry="15" fill="#c62828" transform="rotate(30 65 45)"/>
+                <ellipse cx="50" cy="35" rx="12" ry="15" fill="#d32f2f"/>
+                <ellipse cx="50" cy="65" rx="12" ry="15" fill="#d32f2f"/>
+                <rect x="48" y="60" width="4" height="30" fill="#2e7d32"/>
+                <ellipse cx="55" cy="75" rx="8" ry="4" fill="#43a047" transform="rotate(30 55 75)"/>
+            </svg>
+        </div>
+        <div class="rose" style="top: 60%; right: 8%; animation-delay: 1s;">
+            <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="50" cy="50" r="15" fill="#ff1744"/>
+                <ellipse cx="35" cy="45" rx="12" ry="15" fill="#c62828" transform="rotate(-30 35 45)"/>
+                <ellipse cx="65" cy="45" rx="12" ry="15" fill="#c62828" transform="rotate(30 65 45)"/>
+                <ellipse cx="50" cy="35" rx="12" ry="15" fill="#d32f2f"/>
+                <ellipse cx="50" cy="65" rx="12" ry="15" fill="#d32f2f"/>
+                <rect x="48" y="60" width="4" height="30" fill="#2e7d32"/>
+                <ellipse cx="55" cy="75" rx="8" ry="4" fill="#43a047" transform="rotate(30 55 75)"/>
+            </svg>
+        </div>
+        <div class="rose" style="bottom: 15%; left: 15%; animation-delay: 2s;">
+            <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="50" cy="50" r="15" fill="#ff1744"/>
+                <ellipse cx="35" cy="45" rx="12" ry="15" fill="#c62828" transform="rotate(-30 35 45)"/>
+                <ellipse cx="65" cy="45" rx="12" ry="15" fill="#c62828" transform="rotate(30 65 45)"/>
+                <ellipse cx="50" cy="35" rx="12" ry="15" fill="#d32f2f"/>
+                <ellipse cx="50" cy="65" rx="12" ry="15" fill="#d32f2f"/>
+                <rect x="48" y="60" width="4" height="30" fill="#2e7d32"/>
+                <ellipse cx="55" cy="75" rx="8" ry="4" fill="#43a047" transform="rotate(30 55 75)"/>
+            </svg>
+        </div>
+
+        <!-- Hearts -->
+        <div class="heart" style="top: 20%; right: 20%; font-size: 40px;">❤️</div>
+        <div class="heart" style="top: 70%; left: 25%; font-size: 30px; animation-delay: 0.5s;">💕</div>
+        <div class="heart" style="bottom: 25%; right: 30%; font-size: 35px; animation-delay: 1s;">💖</div>
+        <div class="heart" style="top: 40%; left: 10%; font-size: 25px; animation-delay: 1.5s;">💗</div>
+        <div class="heart" style="top: 15%; left: 40%; font-size: 30px; animation-delay: 0.8s;">❤️</div>
+
+        <div class="container">
+            <h1 class="secret-title">✨ Secret Cassette ✨</h1>
+            
+            <div class="cassette-container">
+                <div class="cassette secret-cassette" id="secretCassette">
+                    <div class="cassette-top">
+                        <div class="reel" id="secretReel1">
+                            <div class="reel-teeth">
+                                <div class="tooth" style="transform: translate(-50%, -50%) rotate(0deg) translateY(-30px);"></div>
+                                <div class="tooth" style="transform: translate(-50%, -50%) rotate(45deg) translateY(-30px);"></div>
+                                <div class="tooth" style="transform: translate(-50%, -50%) rotate(90deg) translateY(-30px);"></div>
+                                <div class="tooth" style="transform: translate(-50%, -50%) rotate(135deg) translateY(-30px);"></div>
+                                <div class="tooth" style="transform: translate(-50%, -50%) rotate(180deg) translateY(-30px);"></div>
+                                <div class="tooth" style="transform: translate(-50%, -50%) rotate(225deg) translateY(-30px);"></div>
+                                <div class="tooth" style="transform: translate(-50%, -50%) rotate(270deg) translateY(-30px);"></div>
+                                <div class="tooth" style="transform: translate(-50%, -50%) rotate(315deg) translateY(-30px);"></div>
+                            </div>
+                            <div class="reel-center"></div>
+                        </div>
+                        <div class="reel" id="secretReel2">
+                            <div class="reel-teeth">
+                                <div class="tooth" style="transform: translate(-50%, -50%) rotate(0deg) translateY(-30px);"></div>
+                                <div class="tooth" style="transform: translate(-50%, -50%) rotate(45deg) translateY(-30px);"></div>
+                                <div class="tooth" style="transform: translate(-50%, -50%) rotate(90deg) translateY(-30px);"></div>
+                                <div class="tooth" style="transform: translate(-50%, -50%) rotate(135deg) translateY(-30px);"></div>
+                                <div class="tooth" style="transform: translate(-50%, -50%) rotate(180deg) translateY(-30px);"></div>
+                                <div class="tooth" style="transform: translate(-50%, -50%) rotate(225deg) translateY(-30px);"></div>
+                                <div class="tooth" style="transform: translate(-50%, -50%) rotate(270deg) translateY(-30px);"></div>
+                                <div class="tooth" style="transform: translate(-50%, -50%) rotate(315deg) translateY(-30px);"></div>
+                            </div>
+                            <div class="reel-center"></div>
+                        </div>
+                    </div>
+                    <div class="cassette-label">
+                        <div class="label-text" id="secretLabelText">WILL U BE MY VALINTINE ?</div>
+                        <div class="label-subtext" id="secretLabelSubtext">Click to play</div>
+                    </div>
+                </div>
+            </div>
+
+            <button class="back-btn" id="backBtn">← Back to Cassettes</button>
+        </div>
+    </div>
+
+    <script>
+        // Track the sequence of clicked colors
+        let clickedSequence = [];
+        const secretSequence = ['black', 'white', 'pink', 'yellow', 'green'];
+
+        const welcomeMusic = new Audio('hi.mp3');
+welcomeMusic.loop = true;
+
+document.getElementById('sunflowerButton').addEventListener('click', function() {
+    welcomeMusic.play().catch(err => console.log(err));
+
+    const weeeSound = new Audio('test.mp3');
+    weeeSound.play();
+
+    setTimeout(() => {
+        document.getElementById('welcomeScreen').classList.add('hidden');
+        document.getElementById('mainContent').classList.add('visible');
+    }, 500);
+});
+
+        // Welcome Screen Button
+        document.getElementById('sunflowerButton').addEventListener('click', function() {
+            // Stop welcome music
+            welcomeMusic.pause();
+            welcomeMusic.currentTime = 0;
+            
+            // Play "weeeeeee" sound
+            const weeeSound = new Audio('test.mp3');
+            weeeSound.play().catch(err => console.log('Sound play failed:', err));
+            
+            // Show cassette player after a short delay
+            setTimeout(() => {
+                document.getElementById('welcomeScreen').classList.add('hidden');
+                document.getElementById('mainContent').classList.add('visible');
+            }, 500);
+        });
+
+        // Secret Button
+        document.getElementById('secretBtn').addEventListener('click', function() {
+            // Stop any playing audio
+            audio.pause();
+            audio.currentTime = 0;
+            isPlaying = false;
+            reel1.classList.remove('spinning');
+            reel2.classList.remove('spinning');
+            
+            // Play secret music
+            const secretMusic = new Audio('secret.mp3');
+            secretMusic.play().catch(err => console.log('Secret music failed:', err));
+            
+            document.getElementById('mainContent').classList.remove('visible');
+            document.getElementById('secretPage').classList.add('visible');
+        });
+
+        // Back Button
+        document.getElementById('backBtn').addEventListener('click', function() {
+            secretAudio.pause();
+            secretAudio.currentTime = 0;
+            isSecretPlaying = false;
+            document.getElementById('secretReel1').classList.remove('spinning');
+            document.getElementById('secretReel2').classList.remove('spinning');
+            
+            document.getElementById('secretPage').classList.remove('visible');
+            document.getElementById('mainContent').classList.add('visible');
+        });
+
+        // Cassette Player Code
+        const cassettes = {
+            black: {
+                color: 'linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%)',
+                label: 'HER BATMEN',
+                subtext: 'YOU',
+                labelColor: '#ffffff',
+                borderColor: '#ffffff',
+                reelColor: '#3d3d3d',
+                audio: 'black.mp3'
+            },
+            white: {
+                color: 'linear-gradient(135deg, #ffffff 0%, #f0f0f0 100%)',
+                label: 'HER SNOWMEN',
+                subtext: 'ARE',
+                labelColor: '#1a1a1a',
+                borderColor: '#1a1a1a',
+                reelColor: '#cccccc',
+                audio: 'white.mp3'
+            },
+            yellow: {
+                color: 'linear-gradient(135deg, #ffd700 0%, #ffed4e 100%)',
+                label: 'SHE MY SUNSHINE',
+                subtext: 'MY',
+                labelColor: '#1a1a1a',
+                borderColor: '#1a1a1a',
+                reelColor: '#d4af37',
+                audio: 'yellow.mp3'
+            },
+            green: {
+                color: 'linear-gradient(135deg, #2ecc71 0%, #27ae60 100%)',
+                label: 'SHE MY PRETTY LITTLE BABY',
+                subtext: 'STUPID',
+                labelColor: '#ffffff',
+                borderColor: '#ffffff',
+                reelColor: '#229954',
+                audio: 'green.mp3'
+            },
+            pink: {
+                color: 'linear-gradient(135deg, #ff69b4 0%, #ff1493 100%)',
+                label: 'HER MEN',
+                subtext: 'BANANA',
+                labelColor: '#ffffff',
+                borderColor: '#ffffff',
+                reelColor: '#c71585',
+                audio: 'pink.mp3'
+            }
+        };
+
+        let currentColor = 'black';
+        let audio = new Audio(cassettes[currentColor].audio);
+        let isPlaying = false;
+
+        const cassetteEl = document.getElementById('cassette');
+        const labelText = document.getElementById('labelText');
+        const labelSubtext = document.getElementById('labelSubtext');
+        const status = document.getElementById('status');
+        const reel1 = document.getElementById('reel1');
+        const reel2 = document.getElementById('reel2');
+        const colorBtns = document.querySelectorAll('.color-btn');
+
+        // Update cassette appearance
+        function updateCassette(color) {
+            const cassette = cassettes[color];
+            cassetteEl.style.background = cassette.color;
+            cassetteEl.style.borderColor = cassette.borderColor;
+            labelText.textContent = cassette.label;
+            labelText.style.color = cassette.labelColor;
+            labelSubtext.textContent = cassette.subtext;
+            labelSubtext.style.color = cassette.labelColor;
+            
+            const cassetteLabel = document.querySelector('.cassette-label');
+            cassetteLabel.style.borderColor = cassette.borderColor;
+            
+            const cassTop = document.querySelector('.cassette-top');
+            cassTop.style.borderColor = `rgba(${cassette.borderColor === '#ffffff' ? '255,255,255' : '0,0,0'}, 0.3)`;
+        }
+
+        // Color button click handlers
+        colorBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const color = btn.dataset.color;
+                
+                if (color === currentColor) return;
+
+                // Add color to sequence only when switching colors
+                clickedSequence.push(color);
+                
+                // Keep only the last 5 clicks
+                if (clickedSequence.length > secretSequence.length) {
+                    clickedSequence.shift();
+                }
+                
+                // Check if the last 5 clicks match the secret sequence
+                if (clickedSequence.length === secretSequence.length) {
+                    let matches = true;
+                    for (let i = 0; i < secretSequence.length; i++) {
+                        if (clickedSequence[i] !== secretSequence[i]) {
+                            matches = false;
+                            break;
+                        }
+                    }
+                    if (matches) {
+                        document.getElementById('secretBtn').classList.add('visible');
+                    }
+                }
+
+                // Stop current audio
+                audio.pause();
+                audio.currentTime = 0;
+                isPlaying = false;
+                reel1.classList.remove('spinning');
+                reel2.classList.remove('spinning');
+
+                // Update active button
+                colorBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+
+                // Update cassette
+                currentColor = color;
+                updateCassette(color);
+
+                // Load new audio
+                audio.src = cassettes[color].audio;
+                status.textContent = `Loaded: ${cassettes[color].label}`;
+            });
+        });
+
+        // Cassette click handler
+        cassetteEl.addEventListener('click', () => {
+            // Vibrate animation
+            cassetteEl.classList.add('vibrate');
+            setTimeout(() => cassetteEl.classList.remove('vibrate'), 300);
+
+            // Toggle play/pause
+            if (isPlaying) {
+                audio.pause();
+                isPlaying = false;
+                reel1.classList.remove('spinning');
+                reel2.classList.remove('spinning');
+                status.textContent = 'Paused';
+                labelSubtext.textContent = 'Click to play';
+            } else {
+                audio.play().catch(err => {
+                    status.textContent = 'Error playing audio';
+                    console.error(err);
+                });
+                isPlaying = true;
+                reel1.classList.add('spinning');
+                reel2.classList.add('spinning');
+                status.textContent = 'Now playing...';
+                labelSubtext.textContent = 'Click to pause';
+            }
+        });
+
+        // Audio ended event
+        audio.addEventListener('ended', () => {
+            isPlaying = false;
+            reel1.classList.remove('spinning');
+            reel2.classList.remove('spinning');
+            status.textContent = 'Track finished';
+            labelSubtext.textContent = 'Click to play';
+        });
+
+        // Secret Cassette
+        let secretAudio = new Audio('aaa.mp3');
+        let isSecretPlaying = false;
+
+        const secretCassette = document.getElementById('secretCassette');
+        const secretLabelText = document.getElementById('secretLabelText');
+        const secretLabelSubtext = document.getElementById('secretLabelSubtext');
+        const secretReel1 = document.getElementById('secretReel1');
+        const secretReel2 = document.getElementById('secretReel2');
+
+        // Secret Cassette click handler
+        secretCassette.addEventListener('click', () => {
+            // Vibrate animation
+            secretCassette.classList.add('vibrate');
+            setTimeout(() => secretCassette.classList.remove('vibrate'), 300);
+
+            // Toggle play/pause
+            if (isSecretPlaying) {
+                secretAudio.pause();
+                isSecretPlaying = false;
+                secretReel1.classList.remove('spinning');
+                secretReel2.classList.remove('spinning');
+                secretLabelSubtext.textContent = 'Click to play';
+            } else {
+                secretAudio.play().catch(err => {
+                    console.error(err);
+                });
+                isSecretPlaying = true;
+                secretReel1.classList.add('spinning');
+                secretReel2.classList.add('spinning');
+                secretLabelSubtext.textContent = 'Click to pause';
+            }
+        });
+
+        // Secret audio ended event
+        secretAudio.addEventListener('ended', () => {
+            isSecretPlaying = false;
+            secretReel1.classList.remove('spinning');
+            secretReel2.classList.remove('spinning');
+            secretLabelSubtext.textContent = 'Click to play';
+        });
+    </script>
+<div class="universe-title">US IN ANOTHER UNIVERSES</div>
+<style>
+.photo-slots {
+    display: flex;
+    gap: 30px;
+    justify-content: center;
+    margin-top: 25px;
+    flex-wrap: wrap;
+}
+.photo-frame {
+    width: 120px;
+    height: 120px;
+    border: 4px solid #fff;
+    border-radius: 12px;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+    cursor: pointer;
+    transition: all 0.3s ease;
+    object-fit: cover;
+}
+.photo-frame:hover {
+    transform: scale(1.05) rotate(2deg);
+    box-shadow: 0 12px 35px rgba(0,0,0,0.4);
+}
+.photo-frame.active {
+    border-color: #ffd700;
+    box-shadow: 0 0 25px rgba(255,215,0,0.6);
+}
+</style>
+
+<div class="photo-slots">
+    <img class="photo-frame" src="photo1.jpg" alt="Memory 1" data-photo="1">
+    <img class="photo-frame" src="photo2.jpg" alt="Memory 2" data-photo="2">
+    <img class="photo-frame" src="photo3.jpg" alt="Memory 3" data-photo="3">
+    <img class="photo-frame" src="photo4.jpg" alt="Memory 4" data-photo="4">
+</div>
+
+</body>
+</html>
